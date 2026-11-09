@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goldfish spec review · Iorek Forges</title>
+<meta name="description" content="Northwind Billing is about to hand a coding agent a spec for CSV export on the invoices page. Goldfish reviewers read only that spec: a comprehension check, an antagonistic pass, and a go or no-go on whether the files and signatures are unambiguous.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%233b6a8f' width='32' height='32' rx='6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/theme.css">
+<style>
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 8px 24px 64px; }
+  header.top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin: 8px 0 14px; }
+  .eyebrow { color: var(--accent); font-family: var(--sans); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 6px; }
+  h1 { font-size: clamp(1.85rem, 1rem + 2.2vw, 2.4rem); line-height: 1.05; margin: 0; }
+  h2 { font-size: 1.35rem; margin: 0 0 8px; }
+  h3 { font-size: 1.12rem; margin: 0; }
+  .toy-flag { background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 14px; max-width: 340px; font-size: 0.86rem; }
+  .toy-flag strong { color: #c5d7e6; }
+  .lede { margin: 0 0 16px; }
+  .contrast { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 18px; }
+  .contrast article, .panel, .note-card, .gate, .adopt article, .callout, .summary-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    min-width: 0; max-width: 100%;
+  }
+  .contrast article, .panel, .callout, .summary-card { padding: 12px 14px; }
+  .contrast p, .panel p, .callout p, .summary-card p { margin: 0; color: var(--body); }
+  .callout { margin: 0 0 18px; }
+  .work { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.75fr); gap: 12px; align-items: start; }
+  label.ask { display: block; font-family: var(--sans); font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  textarea#spec {
+    width: 100%; min-height: 420px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; line-height: 1.45; color: var(--ink);
+    border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; padding: 10px 12px;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+  .hint { color: var(--muted); font-family: var(--sans); font-size: 0.82rem; line-height: 1.45; margin: 8px 0 0; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .section-gap { margin-top: 22px; }
+  .note-card { padding: 12px 14px; border-color: var(--ink); }
+  .note-card header p { margin: 0; color: var(--body); font-size: 0.92rem; }
+  .notes { list-style: none; margin: 10px 0 0; padding: 0; max-height: 640px; overflow: auto; }
+  .notes li { padding: 8px 0; border-top: 1px solid var(--line); }
+  .notes h3 { font-size: 1rem; }
+  .notes p { margin: 2px 0 0; color: var(--body); font-size: 0.92rem; }
+  .badge {
+    font-family: var(--sans); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 7px; color: var(--muted); background: var(--bg);
+    display: inline-block; margin-top: 4px;
+  }
+  .badge.seen { background: var(--good); border-color: var(--good); color: #fff; }
+  .badge.hidden { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .verdict {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center;
+    padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card);
+  }
+  .verdict.go { border-color: var(--good); }
+  .verdict.no-go { border-color: var(--ink); }
+  .score {
+    font-size: clamp(2rem, 1.4rem + 2vw, 2.8rem); line-height: 1; margin: 0; min-width: 4.2rem;
+  }
+  .score span { display: block; font-family: var(--sans); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .verdict-line { margin: 0; font-size: 1.45rem; line-height: 1.2; }
+  .verdict-detail { margin: 4px 0 0; color: var(--body); }
+  .gates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .gate { padding: 12px 14px; }
+  .gate.go { border-color: var(--good); }
+  .gate.no-go { border-color: var(--ink); }
+  .gate .kicker { font-family: var(--sans); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  .gate .state { margin: 4px 0 0; font-size: 1.25rem; }
+  .gate p { margin: 4px 0 0; color: var(--body); font-size: 0.92rem; }
+  .personas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
+  .persona h3 { font-size: 1.05rem; }
+  .finding {
+    width: 100%; text-align: left; margin-top: 8px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit;
+    font-family: var(--font); font-size: 0.92rem; line-height: 1.4; cursor: pointer;
+  }
+  .finding.high { box-shadow: inset 3px 0 var(--ink); }
+  .finding.medium { box-shadow: inset 3px 0 var(--accent); }
+  .finding.low { box-shadow: inset 3px 0 var(--muted); }
+  .finding .sev { font-family: var(--sans); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .finding .msg { display: block; margin-top: 2px; color: var(--ink); }
+  .finding .quote { display: block; margin-top: 4px; color: var(--body); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .empty-persona { margin: 8px 0 0; color: var(--muted); font-family: var(--sans); font-size: 0.85rem; }
+  .spec-view {
+    margin: 8px 0 0; padding: 8px 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: auto; max-height: 480px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.45;
+  }
+  .spec-line { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 8px; padding: 1px 10px; }
+  .spec-line .num { color: var(--muted); text-align: right; user-select: none; }
+  .spec-line .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .spec-line.high { background: rgba(15, 26, 38, 0.08); box-shadow: inset 3px 0 var(--ink); }
+  .spec-line.medium { background: rgba(31, 79, 117, 0.08); box-shadow: inset 3px 0 var(--accent); }
+  .spec-line.low { box-shadow: inset 3px 0 var(--muted); }
+  .spec-line.flash { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--sans); font-size: 12px; color: var(--body); }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; background: var(--line); }
+  .swatch.high { background: var(--ink); }
+  .swatch.medium { background: var(--accent); }
+  .swatch.low { background: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .summary-card ol, .summary-card ul { margin: 6px 0 0; padding-left: 1.2em; color: var(--body); }
+  .summary-card li { margin: 2px 0; }
+  .summary-card .miss { color: var(--ink); }
+  .adopt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+  .adopt article { padding: 12px 14px; }
+  .adopt p { margin: 6px 0 0; color: var(--body); }
+  pre.snippet {
+    overflow: auto; margin: 8px 0 0; padding: 8px 10px; background: var(--bg); border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45;
+    max-width: 100%; white-space: pre-wrap;
+  }
+  .rules { margin-top: 8px; }
+  .rules summary { cursor: pointer; color: var(--accent); font-family: var(--sans); font-size: 13px; }
+  .rules ul { margin: 8px 0 0; color: var(--body); }
+  .dirty { color: var(--accent); font-family: var(--sans); font-size: 0.82rem; margin: 8px 0 0; }
+  .wrap > footer { margin-top: 18px; color: var(--muted); font-family: var(--sans); font-size: 0.82rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  @media (max-width: 900px) {
+    .contrast, .work, .gates, .personas, .split, .adopt { grid-template-columns: 1fr; }
+    header.top { flex-direction: column; align-items: stretch; }
+    .toy-flag { max-width: none; }
+    .notes { max-height: none; }
+  }
+  @media (max-width: 640px) {
+    .site-bar-inner { flex-wrap: wrap; row-gap: 8px; }
+    .site-name { white-space: nowrap; }
+    .site-nav { gap: 16px; }
+    .site-bar-right { margin-left: auto; }
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    textarea#spec { min-height: 280px; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header demo-header">
+  <div class="site-bar">
+    <div class="site-bar-inner">
+      <a class="site-name" href="../../index.html">Iorek Forges</a>
+      <div class="site-bar-right">
+        <span class="site-count">Spec review</span>
+        <nav class="site-nav" aria-label="Site">
+          <a href="../../index.html">All demos</a>
+          <a href="https://github.com/MattSheehanDev/iorek-forges-ai">Source</a>
+        </nav>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Daily demo · 9 Nov 2026 · Northwind Billing</p>
+      <h1>Hand the spec to a stranger</h1>
+    </div>
+    <p class="toy-flag"><strong>Heuristic stand-in.</strong> A real Goldfish is a fresh model subagent with an empty chat. This page runs fixed rules on the spec text so you can edit and watch findings clear. No network, no API key, no model.</p>
+  </header>
+  <p class="lede">Northwind Billing is about to hand a coding agent a spec for CSV export on the invoices page. The Elephant session already decided the columns, the cap, the role, and the files. The goldfish reviewers never see that chat. They read the spec in the editor, and nothing else. If a stranger cannot follow it, the coding agent cannot either. It guesses faster.</p>
+
+  <div class="contrast">
+    <article>
+      <p class="eyebrow">Elephant</p>
+      <p>One long session holds the repo, the architecture, and the argument you already had. It drafts the spec. In the real plugin this session writes design notes and does not write production code. The notes on the right are that memory. They stay out of the review functions.</p>
+    </article>
+    <article>
+      <p class="eyebrow">Goldfish</p>
+      <p>A new subagent with no earlier chat. Google’s open-source plugin runs three checks: can it summarize the plan, can a skeptic find edge cases and hidden dependencies, and is the spec ready to implement without a design guess. File paths, data structures, and function signatures have to be unambiguous.</p>
+    </article>
+  </div>
+  <p class="callout">The plugin is Apache 2.0, from Google, for Antigravity, Claude Code, Codex, and ChatGPT. Thousands of Googlers use it. Goldfish reviews need a host that can start a fresh subagent. If it cannot, the review stops. This page is the lesson with the model taken out, so the rules are visible.</p>
+
+  <section class="panel" aria-labelledby="editor-title">
+    <h2 id="editor-title">Spec the goldfish will read</h2>
+    <div class="work">
+      <div>
+        <label class="ask" for="spec">Design doc. Edit it, then run the review again.</label>
+        <textarea id="spec" spellcheck="true"></textarea>
+        <p class="hint" id="sample-hint"></p>
+        <div class="presets" id="presets"></div>
+        <div class="presets">
+          <button type="button" class="btn primary" id="run">Run Goldfish review</button>
+        </div>
+        <p class="dirty" id="dirty" hidden>The spec changed since the last review. Run the goldfish again.</p>
+        <p class="hint">The three samples are the same feature. The weak handoff is what the team remembers from chat. The ready spec is what a stranger can implement. The rules below are the whole reviewer. They are not a language model.</p>
+      </div>
+      <aside class="note-card" aria-labelledby="notes-title">
+        <header>
+          <p class="eyebrow" id="notes-title">Elephant notes · not sent to the goldfish</p>
+          <p>Northwind Billing, 9 Nov 2026. The author and the Elephant already agreed these points. <code>reviewSpec</code> never receives them. After a run, each note is marked by whether those words appear in the spec.</p>
+        </header>
+        <ul class="notes" id="notes"></ul>
+      </aside>
+    </div>
+    <details class="rules">
+      <summary>Rules this page actually runs</summary>
+      <ul>
+        <li>Context leaks: phrases that point at the chat, such as “as discussed”, “like before”, “the usual”, “same approach as before”.</li>
+        <li>Undefined acronyms, and PascalCase types that are never given fields.</li>
+        <li>Vague words in the spirit of ASD-STE100 Simplified Technical English: fast, simple, appropriate, robust, seamless, and the rest of a short fixed list. EGM’s own plain-English rule calls out the same failure. This is not the STE dictionary.</li>
+        <li>Missing headings: Problem, Non-goals, Data model, Files to change, Acceptance criteria, Error handling.</li>
+        <li>Unbounded lines (“all the invoices”) and a spec with no number of two or more digits.</li>
+        <li>No repository path, no test path, no function signature of the form <code>name(arg: type) -&gt; Result</code>, a button with no template path, columns with no types.</li>
+        <li>Antagonist questions that apply when the spec mentions invoices, CSV, or export: role and 403, tenant, UTF-8, comma and header row, empty file, reversed dates, 10000-row cap and 413, 30 seconds, America/Chicago, formula prefix, line items.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="section-gap" id="outcome" aria-labelledby="outcome-title">
+    <h2 id="outcome-title">What the goldfish returns</h2>
+    <noscript><p class="hint">Turn on JavaScript to run the review. The page still does not call a server.</p></noscript>
+    <div class="verdict" id="verdict">
+      <p class="score" id="score">–<span>score</span></p>
+      <div>
+        <p class="verdict-line" id="verdict-line" role="status">The review has not run.</p>
+        <p class="verdict-detail" id="verdict-detail"></p>
+      </div>
+    </div>
+    <div class="gates" id="gates"></div>
+    <div class="personas" id="personas"></div>
+  </section>
+
+  <section class="section-gap" aria-labelledby="spec-title">
+    <h2 id="spec-title">Lines the goldfish marked</h2>
+    <p class="hint">Click a finding to jump to its line. The mark is the worst severity on that line. A missing section has no line, because the heading is absent.</p>
+    <div class="legend" aria-hidden="true">
+      <span><i class="swatch high"></i> Blocker</span>
+      <span><i class="swatch medium"></i> Warning</span>
+      <span><i class="swatch low"></i> Note</span>
+    </div>
+    <div class="spec-view" id="spec-view" tabindex="0"></div>
+  </section>
+
+  <section class="section-gap" aria-labelledby="summary-title">
+    <h2 id="summary-title">Comprehension check</h2>
+    <p class="lede" style="font-size:1rem;max-width:70ch;">A real comprehension goldfish writes the plan back in its own words. If it cannot, the spec is ambiguous. This panel is a naive extractive stand-in: it copies lines from the spec and says what it would have to invent. The count beside it is the page comparing that text with the Elephant notes. The reviewers did not receive the notes.</p>
+    <div class="split">
+      <article class="summary-card" id="summary"></article>
+      <article class="summary-card" id="divergence"></article>
+    </div>
+  </section>
+
+  <section class="section-gap">
+    <h2>What a team would change</h2>
+    <div class="adopt">
+      <article>
+        <h3>Install the whole plugin</h3>
+        <p>EGM is skills plus reviewer prompts plus document standards. Copying <code>skills/</code> alone breaks it, because the skills read <code>agents/</code> and <code>resources/document_standards/</code> at run time. Start a new session after install. A host that cannot open a fresh subagent stops the review.</p>
+        <pre class="snippet">claude plugin marketplace add google/elephant-goldfish-model
+claude plugin install egm@egm
+
+codex plugin marketplace add google/elephant-goldfish-model
+codex plugin add egm@egm
+
+agy plugin install https://github.com/google/elephant-goldfish-model</pre>
+      </article>
+      <article>
+        <h3>Review before anyone implements</h3>
+        <p>Brainstorm the feature, draft the design, then run the goldfish review on the draft. In Claude Code and Antigravity the commands take an <code>/egm:</code> prefix. In Codex, pick the skill. You choose which findings to accept. When the readiness check is a go, ask the coding agent to build from the spec. The design session stays on the document.</p>
+        <pre class="snippet">/egm:egm-brainstorm Add CSV export to the invoices page.
+/egm:egm-draft
+/egm:egm-review design_draft.md</pre>
+      </article>
+      <article>
+        <h3>Put the gate in AGENTS.md</h3>
+        <p>A checklist the agent loads every session is the local version of the readiness standard: problem, non-goals, data model, exact file paths, function signatures, acceptance criteria with numbers, error handling. Name a folder for the briefs and the review reports. The agent still does not implement until a fresh-context review says go.</p>
+        <pre class="snippet"># Before an agent implements
+- Problem and non-goals are in the spec.
+- File paths and function signatures are exact.
+- Acceptance criteria have numbers and the empty case.
+- A goldfish review of the spec alone returned go.
+EGM artifact directory: .dev/docs</pre>
+      </article>
+    </div>
+  </section>
+
+  <section class="sources">
+    <h2>Inspired by</h2>
+    <ul>
+      <li><a href="https://x.com/acudell/status/2118348153594556759">@acudell</a> — The useful idea is not a new model. Zero-context agents read the spec before any code is written. If a stranger cannot follow the spec, the coding agent cannot either. It guesses faster.</li>
+      <li><a href="https://x.com/johan_builds/status/2119528808890134625">@johan_builds</a> — The elephant keeps the context and drafts the spec. Goldfish are fresh agents that never saw the chat. Claude Code, Codex CLI, Antigravity. Apache 2.0. The catch is fresh subagents.</li>
+      <li><a href="https://x.com/Decoded08/status/2119428256688382392">@Decoded08</a> — Google open-sourced the Elephant-Goldfish Model plugin. The elephant drafts with full context, zero-context goldfish tear the spec apart, then the coding agent builds. Antigravity, Claude Code, Codex, and ChatGPT.</li>
+      <li><a href="https://github.com/google/elephant-goldfish-model">google/elephant-goldfish-model</a> — The Apache 2.0 plugin. Elephant, goldfish, and the person who approves the spec. Install, skills, and the fresh-subagent requirement.</li>
+      <li><a href="https://opensource.googleblog.com/2026/10/introducing-elephant-goldfish-model-plugin.html">Google Open Source Blog, introducing the plugin</a> — Comprehension check, antagonistic review, and the implementation-readiness go/no-go: file paths, data structures, and function signatures.</li>
+      <li><a href="https://egm.dev/">egm.dev</a> — Design with an elephant. Review with a goldfish. Brainstorm, draft, review, then implement.</li>
+      <li><a href="https://medium.com/@drensin/elephants-goldfish-and-the-new-golden-age-of-software-engineering-c33641a48874">Dave Rensin, Elephants, Goldfish, and the New Golden Age of Software Engineering</a> — The essay the plugin’s site cites. Design is the artifact the coding agent implements.</li>
+    </ul>
+  </section>
+  <footer>
+    <a href="../../index.html">All demos</a> · Northwind Billing, the invoices, and the file paths are fictional. The rules are in <code>demo.js</code>. A real review is a fresh subagent, not this word list.
+  </footer>
+</div>
+<script src="demo.js"></script>
+<script>
+(function () {
+  var api = window.GoldfishReview;
+  var specEl = document.getElementById("spec");
+  var notesEl = document.getElementById("notes");
+  var presetsEl = document.getElementById("presets");
+  var hintEl = document.getElementById("sample-hint");
+  var dirtyEl = document.getElementById("dirty");
+  var runBtn = document.getElementById("run");
+  var cleanValue = "";
+  var lastRun = "";
+  var loadedLabel = "";
+
+  var PERSONA = {
+    comprehension: {
+      title: "Comprehension",
+      blurb: "Can a stranger repeat the plan, or does the spec point at the chat?"
+    },
+    antagonist: {
+      title: "Antagonist",
+      blurb: "Edge cases, hidden dependencies, and logic the spec leaves open."
+    },
+    readiness: {
+      title: "Readiness",
+      blurb: "File paths, data structures, signatures, limits, and the required sections."
+    }
+  };
+
+  var SEV = { high: "Blocker", medium: "Warning", low: "Note" };
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function renderNotes(spec, compared) {
+    notesEl.textContent = "";
+    var rows = compared || api.ELEPHANT_NOTES.map(function (note) {
+      return { id: note.id, title: note.title, detail: note.detail, seen: null };
+    });
+    rows.forEach(function (note) {
+      var li = el("li");
+      li.appendChild(el("h3", null, note.title));
+      li.appendChild(el("p", null, note.detail));
+      if (note.seen === true) li.appendChild(el("span", "badge seen", "In the spec"));
+      if (note.seen === false) li.appendChild(el("span", "badge hidden", "Hidden from the goldfish"));
+      notesEl.appendChild(li);
+    });
+    if (spec == null) return;
+  }
+
+  function loadSample(sample, force) {
+    if (!force && specEl.value !== cleanValue) {
+      var ok = window.confirm("Replace your edits with the “" + sample.label + "” sample?");
+      if (!ok) return;
+    }
+    specEl.value = sample.text;
+    cleanValue = sample.text;
+    loadedLabel = sample.label;
+    hintEl.textContent = sample.label + ". " + sample.hint;
+    Array.prototype.forEach.call(presetsEl.querySelectorAll("button"), function (button) {
+      button.setAttribute("aria-pressed", button.getAttribute("data-sample") === sample.id ? "true" : "false");
+    });
+    run();
+  }
+
+  api.SAMPLES.forEach(function (sample) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = sample.label;
+    button.setAttribute("data-sample", sample.id);
+    button.addEventListener("click", function () { loadSample(sample, false); });
+    presetsEl.appendChild(button);
+  });
+
+  function gateCard(parent, title, state, blurb) {
+    var card = el("article", "gate " + (state === "go" ? "go" : "no-go"));
+    card.appendChild(el("p", "kicker", title));
+    card.appendChild(el("p", "state", state === "go" ? "Go" : "No-go"));
+    card.appendChild(el("p", null, blurb));
+    parent.appendChild(card);
+  }
+
+  function renderFindings(personaId, findings) {
+    var card = el("article", "panel persona");
+    card.appendChild(el("h3", null, PERSONA[personaId].title));
+    card.appendChild(el("p", "hint", PERSONA[personaId].blurb));
+    var mine = findings.filter(function (item) { return item.persona === personaId; });
+    if (!mine.length) {
+      card.appendChild(el("p", "empty-persona", "No findings. This persona would let the spec through."));
+      return card;
+    }
+    mine.forEach(function (item) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "finding " + item.severity;
+      var where = item.line ? "Line " + item.line : "Whole spec";
+      button.appendChild(el("span", "sev", SEV[item.severity] + " · " + where));
+      button.appendChild(el("span", "msg", item.message));
+      if (item.quote) button.appendChild(el("span", "quote", item.quote));
+      if (item.line) {
+        button.addEventListener("click", function () {
+          var target = document.getElementById("spec-line-" + item.line);
+          if (!target) return;
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.classList.add("flash");
+          window.setTimeout(function () { target.classList.remove("flash"); }, 1600);
+        });
+      }
+      card.appendChild(button);
+    });
+    return card;
+  }
+
+  function renderSpec(spec, findings) {
+    var view = document.getElementById("spec-view");
+    view.textContent = "";
+    var worst = {};
+    var rank = { low: 1, medium: 2, high: 3 };
+    findings.forEach(function (item) {
+      if (!item.line) return;
+      var prev = worst[item.line];
+      if (!prev || rank[item.severity] > rank[prev]) worst[item.line] = item.severity;
+    });
+    spec.replace(/\r\n/g, "\n").split("\n").forEach(function (line, index) {
+      var number = index + 1;
+      var row = el("div", "spec-line" + (worst[number] ? " " + worst[number] : ""));
+      row.id = "spec-line-" + number;
+      row.appendChild(el("span", "num", String(number)));
+      row.appendChild(el("span", "txt", line.length ? line : " "));
+      view.appendChild(row);
+    });
+  }
+
+  function renderSummary(summary) {
+    var card = document.getElementById("summary");
+    card.textContent = "";
+    card.appendChild(el("p", "eyebrow", "Summary from the spec alone"));
+    card.appendChild(el("h3", null, summary.title));
+    if (summary.problem) {
+      card.appendChild(el("p", null, "The problem section says: " + summary.problem));
+    } else if (summary.opening) {
+      card.appendChild(el("p", null, "There is no problem section. The opening line is all I have: " + summary.opening));
+    } else {
+      card.appendChild(el("p", null, "There is no problem section and no opening line."));
+    }
+    if (summary.bullets.length) {
+      card.appendChild(el("p", null, "Lines I can quote:"));
+      var list = document.createElement("ul");
+      summary.bullets.forEach(function (bullet) {
+        list.appendChild(el("li", null, bullet));
+      });
+      card.appendChild(list);
+    } else {
+      card.appendChild(el("p", null, "I found no bullet I can treat as a requirement."));
+    }
+    card.appendChild(el("p", null, summary.files.length
+      ? "I would change these files: " + summary.files.join(", ") + "."
+      : "No file path appears. I would search the repository and choose a file."));
+    card.appendChild(el("p", null, summary.signatures.length
+      ? "I would implement this signature: " + summary.signatures.join(" ")
+      : "No function signature appears. I would invent the arguments."));
+    if (summary.numbers.length) {
+      card.appendChild(el("p", null, "Numbers I can repeat, from these lines:"));
+      var nums = document.createElement("ul");
+      summary.numbers.forEach(function (line) {
+        nums.appendChild(el("li", null, line));
+      });
+      card.appendChild(nums);
+    } else {
+      card.appendChild(el("p", null, "No number appears. Any cap, timeout, or status code I ship is a guess."));
+    }
+  }
+
+  function renderDivergence(compared) {
+    var seen = compared.filter(function (note) { return note.seen; }).length;
+    var card = document.getElementById("divergence");
+    card.textContent = "";
+    card.appendChild(el("p", "eyebrow", "For you, not for the goldfish"));
+    card.appendChild(el("h3", null, seen + " of " + compared.length + " Elephant decisions are in the spec"));
+    card.appendChild(el("p", null, "A decision counts as visible when every phrase from that note appears in the spec. The summary on the left cannot invent the hidden ones. It can only repeat what you wrote."));
+    var hidden = compared.filter(function (note) { return !note.seen; });
+    if (!hidden.length) {
+      card.appendChild(el("p", null, "Every note is present. The summary and the Elephant session describe the same feature."));
+      return;
+    }
+    card.appendChild(el("p", "miss", "Still only in the Elephant session:"));
+    var list = document.createElement("ul");
+    hidden.forEach(function (note) {
+      list.appendChild(el("li", null, note.title + ". " + note.detail));
+    });
+    card.appendChild(list);
+  }
+
+  function run() {
+    var spec = specEl.value;
+    var result = api.reviewSpec(spec);
+    var compared = api.compareNotes(spec);
+    lastRun = spec;
+    dirtyEl.hidden = true;
+
+    var verdict = document.getElementById("verdict");
+    verdict.className = "verdict " + (result.verdict === "go" ? "go" : "no-go");
+    var score = document.getElementById("score");
+    score.textContent = "";
+    score.appendChild(document.createTextNode(String(result.score)));
+    score.appendChild(el("span", null, "of 100"));
+    document.getElementById("verdict-line").textContent = result.verdict === "go"
+      ? "Go. A stranger can implement this spec."
+      : "No-go. The coding agent would be guessing.";
+    var bits = [];
+    if (result.counts.high) bits.push(result.counts.high + " blocker" + (result.counts.high === 1 ? "" : "s"));
+    if (result.counts.medium) bits.push(result.counts.medium + " warning" + (result.counts.medium === 1 ? "" : "s"));
+    if (result.counts.low) bits.push(result.counts.low + " note" + (result.counts.low === 1 ? "" : "s"));
+    document.getElementById("verdict-detail").textContent = (bits.join(", ") || "No findings")
+      + ". The score is the share of checks that passed: sections, paths, a signature, bounds, and the stranger’s questions. A note such as “should” costs 2 points. Go still requires every persona clear of blockers and warnings. The goldfish read "
+      + result.lineCount + " lines and did not read the Elephant notes.";
+
+    var gates = document.getElementById("gates");
+    gates.textContent = "";
+    gateCard(gates, "Comprehension", result.gates.comprehension, "Summarize the plan from the spec alone.");
+    gateCard(gates, "Antagonist", result.gates.antagonist, "Edge cases and dependencies the chat was holding.");
+    gateCard(gates, "Readiness", result.gates.readiness, "Paths, signatures, types, and limits a coder can follow.");
+
+    var personas = document.getElementById("personas");
+    personas.textContent = "";
+    ["comprehension", "antagonist", "readiness"].forEach(function (id) {
+      personas.appendChild(renderFindings(id, result.findings));
+    });
+
+    renderSpec(spec, result.findings);
+    renderSummary(result.summary);
+    renderDivergence(compared);
+    renderNotes(spec, compared);
+  }
+
+  specEl.addEventListener("input", function () {
+    dirtyEl.hidden = specEl.value === lastRun;
+  });
+  runBtn.addEventListener("click", run);
+
+  renderNotes(null, null);
+  loadSample(api.SAMPLES[0], true);
+})();
+</script>
+</body>
+</html>
